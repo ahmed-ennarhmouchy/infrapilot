@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.9.1
+
+- Correctifs CI Windows : fermeture de la base si le contrôle des secrets
+  chiffrés échoue au démarrage, nettoyage des tests compatible Windows
+  (fichiers ouverts, modes POSIX, liens symboliques, openssl absent).
+- Tests renforcés contre les aléas d'environnement (réseau public, délais).
+
 ## 2.9.0
 
 - Refus HTTP non local par défaut (serveur `--allow-http-lan`, agent

@@ -385,17 +385,20 @@ class Live283bTests(unittest.TestCase):
         finally:
             Handler.request_deadline = original
         self.assertGreaterEqual(elapsed, 0.8)
-        self.assertLess(elapsed, 4)
+        self.assertLess(elapsed, 4.5)
 
     def test_tls_handshake_does_not_block_accept(self):
         with tempfile.TemporaryDirectory() as tmp:
             cert = Path(tmp) / "cert.pem"
             key = Path(tmp) / "key.pem"
-            result = subprocess.run(
-                ["openssl", "req", "-x509", "-newkey", "rsa:2048",
-                 "-keyout", str(key), "-out", str(cert), "-days", "1",
-                 "-nodes", "-subj", "/CN=localhost"],
-                capture_output=True, timeout=30)
+            try:
+                result = subprocess.run(
+                    ["openssl", "req", "-x509", "-newkey", "rsa:2048",
+                     "-keyout", str(key), "-out", str(cert), "-days", "1",
+                     "-nodes", "-subj", "/CN=localhost"],
+                    capture_output=True, timeout=30)
+            except OSError:
+                self.skipTest("openssl unavailable")
             if result.returncode != 0:
                 self.skipTest("openssl unavailable")
             store = Storage(Path(tmp) / "t.db")

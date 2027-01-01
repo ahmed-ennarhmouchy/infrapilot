@@ -166,7 +166,11 @@ class Storage:
                 f"DELETE FROM {table} WHERE username NOT IN"
                 " (SELECT username FROM users)")
         self._conn.commit()
-        self._check_encrypted_secrets()
+        try:
+            self._check_encrypted_secrets()
+        except Exception:
+            self._conn.close()
+            raise
 
     def _load_key(self, create: bool = False) -> bytes:
         if self._key_cache is not None:

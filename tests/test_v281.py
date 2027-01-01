@@ -175,7 +175,8 @@ class AuditRegressionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             os.chmod(tmp, 0o755)
             store = Storage(Path(tmp) / "t.db")
-            self.assertEqual(stat.S_IMODE(os.stat(tmp).st_mode), 0o755)
+            if os.name != "nt":
+                self.assertEqual(stat.S_IMODE(os.stat(tmp).st_mode), 0o755)
             for index in range(60):
                 store.save_scan({"scanned_at": f"2027-01-01T00:{index:02d}:00",
                                  "devices": []})

@@ -92,6 +92,8 @@ class Audit282Tests(unittest.TestCase):
                 link.symlink_to(target)
             except OSError:
                 self.skipTest("symlink unavailable")
+            if not link.is_symlink():
+                self.skipTest("symlink not detectable on this platform")
             with self.assertRaises(ValueError):
                 Storage(link)
 
