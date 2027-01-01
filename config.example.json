@@ -1,0 +1,12 @@
+{
+  "public_ip": true,
+  "agent_token": "",
+  "session_binding": "strict",
+  "allow_uv_preferred": false,
+  "targets": [
+    {"name": "Routeur / passerelle", "host": "192.168.1.1", "port": 80},
+    {"name": "Serveur web", "host": "192.168.1.10", "port": 80},
+    {"name": "Serveur Windows (RDP)", "host": "192.168.1.20", "port": 3389},
+    {"name": "Serveur Linux (SSH)", "host": "192.168.1.30", "port": 22}
+  ]
+}

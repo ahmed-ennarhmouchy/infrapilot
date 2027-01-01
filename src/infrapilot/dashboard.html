@@ -1,0 +1,1554 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>InfraPilot Command Center</title>
+<style>
+  :root{--bg:#000;--line:#0f2b2e;--line2:#123a3d;--text:#e8f6f5;--muted:#6f8f8d;
+        --teal:#2dd4bf;--cyan:#22d3ee;--green:#34d399;--amber:#fbbf24;--red:#f87171}
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:"Segoe UI",system-ui,Arial,sans-serif;background:#000;
+       color:var(--text);min-height:100vh;display:grid;grid-template-columns:172px 1fr}
+  aside{border-right:1px solid var(--line);padding:22px 18px;position:sticky;top:0;
+        height:100vh;display:flex;flex-direction:column;gap:6px}
+  .brandmark{font-size:13px;letter-spacing:.28em;color:var(--teal);font-weight:700}
+  .brandsub{font-size:10px;letter-spacing:.22em;color:var(--muted);margin-bottom:30px}
+  aside a{color:var(--muted);text-decoration:none;font-size:13px;padding:8px 2px;
+          border-bottom:1px solid rgba(45,212,191,.07)}
+  aside a:hover{color:var(--teal)}
+  .shell{min-width:0}
+  header{display:flex;flex-wrap:wrap;gap:14px;align-items:center;
+         justify-content:space-between;padding:18px 34px 0}
+  .cmdtitle{font-size:13px;letter-spacing:.24em;color:var(--muted)}
+  .cmdtitle strong{color:var(--text);letter-spacing:.1em}
+  .sub{color:var(--muted);font-size:12px;margin-top:4px;letter-spacing:.06em}
+  .actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  button,a.btn{background:transparent;color:var(--text);border:1px solid var(--line2);
+        border-radius:2px;padding:9px 15px;font-size:13px;cursor:pointer;
+        text-decoration:none;letter-spacing:.04em}
+  button:hover,a.btn:hover{border-color:var(--teal);color:var(--teal)}
+  button.primary{border-color:var(--teal);color:var(--teal);font-weight:600}
+  button:disabled{opacity:.45;cursor:wait}
+  main{padding:8px 34px 44px;display:grid;gap:26px}
+  h1.greeting{margin:14px 0 0;font-size:30px;font-weight:300;letter-spacing:.01em}
+  .hero{position:relative;display:grid;grid-template-columns:190px 1fr 210px;
+        align-items:center;min-height:470px;padding:10px 0 0}
+  .flow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  .flow path{fill:none;stroke:rgba(45,212,191,.5);stroke-width:1;
+             stroke-dasharray:3 7;animation:flow 2.6s linear infinite}
+  .flow path.dim{stroke:rgba(148,184,182,.28)}
+  .flow path.hot{stroke:rgba(45,212,191,.95);stroke-width:1.6}
+  @keyframes flow{to{stroke-dashoffset:-40}}
+  .sources{display:grid;gap:19px;position:relative;z-index:1}
+  .source{display:flex;align-items:baseline;gap:10px;justify-content:flex-end;
+          text-align:right}
+  .source-value{font-size:19px;font-weight:300;color:var(--text);
+                max-width:118px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .source-label{font-size:9px;letter-spacing:.2em;color:var(--muted);width:74px;text-align:left}
+  .source i{width:7px;height:7px;border:1px solid var(--teal);border-radius:50%;flex:none}
+  .center{position:relative;display:grid;place-items:center;z-index:1}
+  #orb{width:min(340px,72vw);height:auto}
+  .orbcore{position:absolute;text-align:center}
+  .orbcore .score{font-size:64px;font-weight:200;line-height:1}
+  .orbcore .unit{font-size:15px;color:var(--muted)}
+  .orbcore .label{font-size:11px;letter-spacing:.24em;color:var(--teal);margin-top:6px;
+                  text-transform:uppercase}
+  .flank{position:absolute;top:50%;transform:translateY(-50%);text-align:center;z-index:2}
+  .flank.left{left:2%}.flank.right{right:2%}
+  .flank .num{font-size:34px;font-weight:300}
+  .flank .cap{font-size:9px;letter-spacing:.26em;color:var(--muted)}
+  .branch{position:relative;z-index:1;display:grid;gap:86px}
+  .branch .node{display:flex;align-items:baseline;gap:12px}
+  .branch .num{font-size:32px;font-weight:300}
+  .branch .cap{font-size:9px;letter-spacing:.26em;color:var(--muted)}
+  .branch i{width:26px;height:26px;border:1px solid var(--teal);border-radius:50%;
+            display:grid;place-items:center;font-style:normal;font-size:11px;color:var(--teal)}
+  .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px}
+  .dot.on{background:var(--green);box-shadow:0 0 8px rgba(52,211,153,.8)}
+  .dot.off{background:#3a4a4a}
+  .sev{display:flex;gap:14px;font-size:12px;color:var(--muted)}
+  .sev b{display:inline-grid;place-items:center;width:16px;height:16px;font-size:10px;
+         color:#000;margin-right:5px}
+  .sev .c b{background:var(--red)}.sev .w b{background:var(--amber)}.sev .i b{background:var(--cyan)}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));
+         border-top:1px solid var(--line);padding-top:18px;gap:22px}
+  .stat .cap{font-size:10px;letter-spacing:.24em;color:var(--muted);text-transform:uppercase}
+  .stat .val{font-size:30px;font-weight:300;margin-top:6px}
+  .stat .unit{font-size:13px;color:var(--muted)}
+  .stat .detail{font-size:12px;color:var(--muted);margin-top:4px}
+  .bar{height:2px;background:#0a1f21;margin-top:12px;overflow:hidden}
+  .bar>i{display:block;height:100%;background:var(--teal);transition:width .6s ease}
+  #spark{width:100%;height:38px;margin-top:8px}
+  .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:26px}
+  .card{background:transparent;border-top:1px solid var(--line2);padding:18px 2px 6px}
+  .card h2{margin:0 0 14px;font-size:11px;text-transform:uppercase;
+           letter-spacing:.26em;color:var(--muted);font-weight:600}
+  .muted{color:var(--muted);font-size:13px}
+  .ok{color:var(--green)}.warn{color:var(--amber)}.bad{color:var(--red)}
+  .statusline{display:flex;justify-content:space-between;gap:16px;padding:8px 0;
+              border-bottom:1px solid rgba(45,212,191,.08);font-size:14px}
+  .statusline:last-child{border-bottom:none}
+  .pill{font-weight:700;font-size:11px;letter-spacing:.12em;padding:3px 10px;
+        border:1px solid currentColor;border-radius:99px}
+  .pill.ok{color:var(--green)}.pill.bad{color:var(--red)}.pill.warn{color:var(--amber)}
+  .alert{border-left:2px solid var(--amber);padding:10px 14px;margin-bottom:10px;
+         background:rgba(45,212,191,.03)}
+  .alert.critical{border-color:var(--red)}.alert.info{border-color:var(--cyan)}
+  .alert strong{display:block;margin-bottom:3px;font-weight:600}
+  .alert p{margin:2px 0;color:var(--muted);font-size:14px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:8px 6px;border-bottom:1px solid rgba(45,212,191,.08);
+        vertical-align:top}
+  th{color:var(--muted);font-weight:600;font-size:11px;letter-spacing:.14em;
+     text-transform:uppercase}
+  canvas#history{width:100%;height:190px}
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.94);display:none;
+           place-items:center;z-index:10;padding:20px}
+  .overlay.open{display:grid}
+  .authbox{width:min(400px,100%);border:1px solid var(--line2);padding:30px;background:#000}
+  .authbox h2{margin:0 0 18px;font-size:20px;font-weight:300;letter-spacing:.06em}
+  .authbox label{display:block;font-size:11px;letter-spacing:.18em;color:var(--muted);
+                 margin:14px 0 6px;text-transform:uppercase}
+  input,select{width:100%;background:#000;color:var(--text);
+           border:1px solid var(--line2);border-radius:2px;padding:11px 12px;font-size:15px}
+  input:focus,select:focus{outline:1px solid var(--teal)}
+  .authbox button{width:100%;margin-top:22px;padding:12px}
+  .error{color:var(--red);font-size:14px;margin-top:12px;min-height:18px}
+  .rolebadge{font-size:10px;font-weight:700;letter-spacing:.16em;padding:3px 9px;
+             border:1px solid var(--teal);color:var(--teal);border-radius:99px}
+  .rolebadge.user{border-color:var(--muted);color:var(--muted)}
+  .who{display:flex;align-items:center;gap:10px;font-size:14px}
+  .formrow{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:10px;margin-top:14px}
+  .mono{font-family:ui-monospace,Consolas,monospace;word-break:break-all;
+        white-space:pre-wrap;font-size:13px}
+  .btnrow{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+  #identifyCard .formrow{grid-template-columns:1fr 1fr 1fr auto}
+  @media(max-width:980px){
+    body{grid-template-columns:1fr}
+    aside{display:none}
+    .hero{grid-template-columns:1fr;gap:26px;min-height:0}
+    .flow{display:none}
+    .sources{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+    .source{justify-content:flex-start;text-align:left}
+    .branch{gap:26px}
+    main,header{padding-left:18px;padding-right:18px}
+    .formrow{grid-template-columns:1fr}
+  }
+  @media(prefers-reduced-motion:reduce){
+    .flow path{animation:none}
+    html{scroll-behavior:auto}
+    .bar>i{transition:none}
+  }
+</style>
+</head>
+<body>
+<aside>
+  <div class="brandmark">INFRAPILOT</div>
+  <div class="brandsub">COMMAND CENTER</div>
+  <a href="#top">Vue d'ensemble</a>
+  <a href="#alertsSection">Alertes</a>
+  <a href="#parcSection">Parc</a>
+  <a href="#scanSection">Scan réseau</a>
+  <a href="#presenceSection">Présence</a>
+  <a href="#securitySection">Sécurité</a>
+  <a href="#netCard">Diagnostic</a>
+  <a href="#disksSection">Disques et ports</a>
+</aside>
+<div class="shell" id="top">
+<header>
+  <div>
+    <div class="cmdtitle"><strong>InfraPilot</strong> Command Center</div>
+    <div class="sub" id="machine"></div>
+    <div class="sub">http://localhost:8765 · http://infrapilot.local:8765 · Passkey : localhost ou HTTPS requis</div>
+  </div>
+  <div class="actions">
+    <div class="who" id="who"></div>
+    <a class="btn" href="/report" download>Exporter le rapport</a>
+    <button class="primary" id="checkBtn">Lancer un contrôle</button>
+    <button id="logoutBtn">Déconnexion</button>
+  </div>
+</header>
+
+<div class="overlay" id="authOverlay">
+  <div class="authbox">
+    <h2 id="authTitle">Connexion</h2>
+    <div id="authCredentials">
+      <label>Nom d'utilisateur</label>
+      <input id="authUsername" autocomplete="username">
+      <label>Mot de passe</label>
+      <input id="authPassword" type="password" autocomplete="current-password">
+      <button class="primary" id="authBtn">Se connecter</button>
+    </div>
+    <div id="authTotp" style="display:none">
+      <div id="authCodeStep">
+        <label>Code 2FA ou code de récupération</label>
+        <input id="authTotpCode" autocomplete="one-time-code">
+        <button class="primary" id="authTotpBtn">Vérifier</button>
+      </div>
+      <button id="authPasskeyBtn" style="display:none">Passkey (Windows Hello)</button>
+    </div>
+    <div id="authChange" style="display:none">
+      <label>Nouveau mot de passe</label>
+      <input id="authNewPassword" type="password" autocomplete="new-password">
+      <button class="primary" id="authChangeBtn">Changer le mot de passe</button>
+    </div>
+    <div id="authEnroll" style="display:none">
+      <div class="statusline"><span>2FA obligatoire</span></div>
+      <div id="authEnrollQr"></div>
+      <div class="statusline"><span>QR code : scanner avec l'application d'authentification</span></div>
+      <div class="statusline"><span>Ne pas partager</span></div>
+      <div class="statusline"><span>Secret</span>
+        <strong class="mono" id="authEnrollSecret"></strong></div>
+      <label>Code 2FA</label>
+      <input id="authEnrollCode" autocomplete="one-time-code">
+      <button class="primary" id="authEnrollBtn">Confirmer</button>
+      <button id="authEnrollPasskeyBtn">Passkey (Windows Hello)</button>
+      <div class="statusline"><span>Passkey : localhost ou HTTPS requis</span></div>
+      <div class="statusline"><span>Codes de récupération : à conserver</span></div>
+      <pre class="mono" id="authRecoveryCodes" style="display:none"></pre>
+      <button class="primary" id="authContinueBtn" style="display:none">Continuer</button>
+    </div>
+    <button id="authLogoutBtn" style="display:none">Déconnexion</button>
+    <div class="error" id="authError"></div>
+  </div>
+</div>
+
+<main id="main">
+  <h1 class="greeting" id="greeting">Bonsoir</h1>
+
+  <section class="hero">
+    <svg class="flow" viewBox="0 0 1200 470" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M185 42 C 420 42, 470 210, 585 228"/>
+      <path class="dim" d="M185 104 C 430 104, 480 218, 588 232"/>
+      <path d="M185 166 C 440 166, 495 226, 590 235"/>
+      <path class="dim" d="M185 228 C 450 228, 510 234, 592 236"/>
+      <path d="M185 290 C 440 290, 495 246, 590 238"/>
+      <path class="dim" d="M185 352 C 430 352, 480 254, 588 240"/>
+      <path d="M185 414 C 420 414, 470 262, 585 242"/>
+      <path class="hot" d="M625 232 C 760 232, 800 118, 985 118 L 1200 118"/>
+      <path class="dim" d="M625 240 C 760 240, 800 352, 985 352 L 1200 352"/>
+      <path class="dim" d="M625 236 C 780 236, 860 235, 1200 235"/>
+    </svg>
+    <div class="sources" id="heroSources"></div>
+    <div class="center">
+      <div class="flank left"><div class="num" id="heroAlerts">—</div><div class="cap">ALERTES</div></div>
+      <canvas id="orb" width="360" height="360"></canvas>
+      <div class="orbcore">
+        <div class="score"><span id="score">—</span><span class="unit">/100</span></div>
+        <div class="label" id="scoreLabel">Contrôle en cours…</div>
+      </div>
+      <div class="flank right"><div class="num" id="heroIncidents">—</div><div class="cap">INCIDENTS</div></div>
+    </div>
+    <div class="branch">
+      <div>
+        <div class="node"><i>A</i><span class="num" id="heroAuto">—</span><span class="cap">AUTOMATISÉ</span></div>
+      </div>
+      <div>
+        <div class="node"><i>M</i><span class="num" id="heroManual">—</span><span class="cap">MANUEL</span></div>
+        <div class="sev" style="margin-top:16px">
+          <span class="c"><b>C</b><span id="sevCritical">0</span></span>
+          <span class="w"><b>W</b><span id="sevWarning">0</span></span>
+          <span class="i"><b>I</b><span id="sevInfo">0</span></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="stats">
+    <div class="stat">
+      <div class="cap">Score</div>
+      <div class="bar"><i id="scoreBar" style="width:0%"></i></div>
+      <div class="detail" id="updated"></div>
+    </div>
+    <div class="stat">
+      <div class="cap">Processeur</div>
+      <div class="val"><span id="cpu">—</span><span class="unit" id="cpuUnit"> %</span></div>
+      <div class="detail" id="cpuDetail"></div>
+      <div class="bar"><i id="cpuBar" style="width:0%"></i></div>
+    </div>
+    <div class="stat">
+      <div class="cap">Mémoire RAM</div>
+      <div class="val"><span id="ram">—</span><span class="unit"> %</span></div>
+      <div class="detail" id="ramDetail"></div>
+      <div class="bar"><i id="ramBar" style="width:0%"></i></div>
+    </div>
+    <div class="stat">
+      <div class="cap">Disque max</div>
+      <div class="val"><span id="heroDisk">—</span><span class="unit"> %</span></div>
+    </div>
+    <div class="stat">
+      <div class="cap">Uptime</div>
+      <div class="val" id="heroUptime">—</div>
+    </div>
+    <div class="stat">
+      <div class="cap">Historique score</div>
+      <canvas id="spark" width="320" height="76"></canvas>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Réseau</h2>
+    <div id="network"></div>
+  </section>
+
+  <section class="cols" id="alertsSection">
+    <div class="card">
+      <h2>Alertes et recommandations</h2>
+      <div id="alerts"><p class="muted">Aucune donnée pour le moment.</p></div>
+    </div>
+    <div class="card">
+      <h2>Historique (score, CPU, RAM)</h2>
+      <canvas id="history" width="640" height="300"></canvas>
+    </div>
+  </section>
+
+  <section class="cols">
+    <div class="card">
+      <h2>Changements récents</h2>
+      <div id="events"><p class="muted">Aucun changement détecté.</p></div>
+    </div>
+    <div class="card">
+      <h2>Audit hebdomadaire</h2>
+      <div id="weekly"><p class="muted">Pas encore exécuté.</p></div>
+      <div style="margin-top:14px">
+        <button id="weeklyBtn">Lancer maintenant</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" id="parcSection">
+    <h2>Parc de l'entreprise</h2>
+    <div id="machines"><p class="muted">Aucun agent connecté.</p></div>
+    <div class="btnrow">
+      <button id="agentTestBtn">Tester l'agent</button>
+      <span class="muted" id="parcResult"></span>
+    </div>
+  </section>
+
+  <section class="card" id="scanSection">
+    <h2>Scan du réseau local</h2>
+    <div id="scanInfo"><p class="muted">Aucun scan effectué.</p></div>
+    <div id="scanTable"></div>
+    <div style="margin-top:14px">
+      <button class="primary" id="scanBtn">Lancer le scan complet</button>
+    </div>
+  </section>
+
+
+  <section class="card" id="presenceSection">
+    <h2>Présence des appareils</h2>
+    <div id="presenceInfo"><p class="muted">Aucun appareil connu.</p></div>
+    <div id="presenceTable"></div>
+    <div id="selfConnections" style="margin-top:16px"></div>
+  </section>
+
+  <section class="card" id="securitySection">
+    <h2>Sécurité</h2>
+    <div id="securityInfo"><p class="muted">Indicateurs, pas un antivirus.</p></div>
+    <div id="securityFindings"></div>
+    <div style="margin-top:14px">
+      <button class="primary" id="securityBtn">Analyser</button>
+    </div>
+  </section>
+
+  <section class="card" id="netCard">
+    <h2>Débit Wi-Fi et diagnostic</h2>
+    <div id="netBody"><p class="muted">Aucun test effectué.</p></div>
+    <div style="margin-top:14px">
+      <button class="primary" id="netTestBtn">Tester le débit et diagnostiquer</button>
+    </div>
+  </section>
+
+  <section class="card" id="identifyCard" style="display:none">
+    <h2>Identifier un appareil</h2>
+    <div class="formrow">
+      <input id="identifyIp" placeholder="Adresse IP, ex. 192.168.1.10">
+      <input id="identifyUser" autocomplete="off" placeholder="Utilisateur admin de la cible (optionnel)">
+      <input id="identifyPassword" type="password" autocomplete="off" placeholder="Mot de passe (optionnel)">
+      <button class="primary" id="identifyBtn">Identifier</button>
+    </div>
+    <label class="muted" style="display:block;margin-top:10px">
+      <input type="checkbox" id="identifyConfirm">
+      Je confirme l'envoi des identifiants ci-dessus à l'appareil qui
+      répond à cette IP (risque de relais NTLM : machines de confiance
+      uniquement, HTTPS requis hors local)
+    </label>
+    <div id="identifyResult" style="margin-top:14px"></div>
+  </section>
+
+  <section class="card" id="usersCard" style="display:none">
+    <h2>Comptes utilisateurs</h2>
+    <div class="statusline"><span>2FA obligatoire</span>
+      <strong id="policyState">—</strong></div>
+    <div class="btnrow">
+      <button id="policyBtn">Activer la 2FA obligatoire</button>
+      <span class="muted">Administrateur inclus · codes de récupération à conserver</span>
+    </div>
+    <div id="usersTable"></div>
+    <div class="formrow">
+      <input id="newUsername" autocomplete="off" placeholder="Nom d'utilisateur">
+      <input id="newPassword" type="password" autocomplete="new-password" placeholder="Mot de passe temporaire (8+)">
+      <select id="newRole">
+        <option value="user">Utilisateur</option>
+        <option value="admin">Administrateur</option>
+      </select>
+      <button class="primary" id="addUserBtn">Ajouter</button>
+    </div>
+    <div class="error" id="usersError"></div>
+    <div class="muted" id="usersResult"></div>
+    <p class="muted">Sans 2FA ni administrateur : supprimer le dossier data.</p>
+  </section>
+
+  <section class="card" id="totpCard" style="display:none">
+    <h2>Double authentification (2FA)</h2>
+    <div class="statusline"><span>État</span><strong id="totpState">—</strong></div>
+    <div class="statusline"><span>Codes de récupération restants</span>
+      <strong id="totpRecovery">—</strong></div>
+    <div class="statusline"><span>Secret stocké localement</span></div>
+    <div class="btnrow">
+      <button class="primary" id="totpSetupBtn">Activer</button>
+      <button id="totpDisableBtn" style="display:none">Désactiver</button>
+    </div>
+    <div id="totpSetup" style="display:none;margin-top:14px">
+      <div id="totpQr"></div>
+      <div class="statusline"><span>QR code : scanner avec l'application d'authentification</span></div>
+      <div class="statusline"><span>Ne pas partager</span></div>
+      <div class="statusline"><span>Secret</span>
+        <strong class="mono" id="totpSecret"></strong></div>
+      <div class="statusline"><span>URI otpauth</span>
+        <strong class="mono" id="totpUri"></strong></div>
+      <div class="formrow">
+        <input id="totpEnableCode" autocomplete="one-time-code"
+               placeholder="Code 2FA">
+        <button class="primary" id="totpEnableBtn">Confirmer</button>
+      </div>
+    </div>
+    <pre class="mono" id="totpRecoveryCodes" style="display:none"></pre>
+    <div id="totpDisable" style="display:none;margin-top:14px">
+      <div class="formrow">
+        <input id="totpDisablePassword" type="password"
+               autocomplete="current-password" placeholder="Mot de passe">
+        <input id="totpDisableCode" autocomplete="one-time-code"
+               placeholder="Code 2FA ou code de récupération">
+        <button class="primary" id="totpDisableConfirmBtn">Confirmer</button>
+      </div>
+    </div>
+    <div class="statusline"><span>Passkeys</span>
+      <strong id="passkeyCount">0</strong></div>
+    <div id="passkeyList"></div>
+    <div class="btnrow">
+      <button id="passkeyAddBtn">Ajouter une passkey</button>
+      <span class="muted">Passkey : localhost ou HTTPS requis</span>
+    </div>
+    <div class="error" id="totpError"></div>
+  </section>
+
+  <section class="card" id="sessionsCard" style="display:none">
+    <h2>Sessions</h2>
+    <div id="sessionsTable"></div>
+    <div class="btnrow">
+      <button id="revokeOthersBtn">Révoquer mes autres sessions</button>
+    </div>
+    <div class="error" id="sessionsError"></div>
+  </section>
+
+  <section class="card" id="auditCard" style="display:none">
+    <h2>Journal d'audit</h2>
+    <div id="auditTable"></div>
+  </section>
+
+  <section class="cols" id="disksSection">
+    <div class="card">
+      <h2>Disques</h2>
+      <table><thead><tr><th>Volume</th><th>Utilisé</th><th>Occupation</th></tr></thead>
+      <tbody id="disks"></tbody></table>
+    </div>
+    <div class="card">
+      <h2>Ports en écoute</h2>
+      <table><thead><tr><th>Port</th><th>Service</th><th>Adresse</th><th>Protocole</th></tr></thead>
+      <tbody id="ports"></tbody></table>
+      <div class="muted" id="portsNote"></div>
+    </div>
+  </section>
+</main>
+</div>
+<script nonce="__INFRAPILOT_NONCE__">
+const $ = id => document.getElementById(id);
+const gb = v => v ? (v/1024**3).toFixed(1) + " Go" : "—";
+const esc = s => String(s)
+  .replace(/[\u0000-\u001F\u007F-\u009F\u200E\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, "")
+  .replace(/[&<>"']/g, c =>
+  ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function stepUpPassword(){
+  if (!currentUser) return "";
+  return window.prompt("Mot de passe actuel :") || "";
+}
+function barColor(p){ return p >= 95 ? "var(--red)" : p >= 85 ? "var(--amber)" : "var(--cyan)"; }
+function setBar(id, p){
+  const el = $(id);
+  el.style.width = Math.min(p ?? 0, 100) + "%";
+  el.style.background = barColor(p ?? 0);
+}
+function pill(ok, okText, badText){
+  return `<span class="pill ${ok ? "ok" : "bad"}">${esc(ok ? okText : badText)}</span>`;
+}
+
+
+function greeting(){
+  const h = new Date().getHours();
+  const word = h >= 18 || h < 5 ? "Bonsoir" : h >= 12 ? "Bonjour" : "Bonjour";
+  $("greeting").textContent = word + ", " + (currentUser ? currentUser.username : "");
+}
+function fmtUptime(seconds){
+  if (seconds == null) return "—";
+  const d = Math.floor(seconds / 86400), h = Math.floor(seconds % 86400 / 3600);
+  const m = Math.floor(seconds % 3600 / 60);
+  return d ? d + " j " + h + " h" : h ? h + " h " + m + " min" : m + " min";
+}
+function drawSpark(history){
+  const canvas = $("spark"), ctx = canvas.getContext("2d");
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+  if (!history.length) return;
+  ctx.strokeStyle = "#2dd4bf"; ctx.lineWidth = 2; ctx.beginPath();
+  history.forEach((point, i) => {
+    const x = history.length === 1 ? W / 2 : i * W / (history.length - 1);
+    const y = H - 4 - (Math.min(point.score ?? 0, 100) / 100) * (H - 8);
+    i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+  });
+  ctx.stroke();
+}
+let orbAngle = 0;
+function drawOrb(score){
+  const canvas = $("orb"), ctx = canvas.getContext("2d");
+  const W = canvas.width, cx = W / 2, cy = W / 2;
+  ctx.clearRect(0, 0, W, W);
+  const color = score >= 75 ? "45,212,191" : score >= 50 ? "251,191,36" : "248,113,113";
+  for (let ring = 0; ring < 4; ring++){
+    const radius = 62 + ring * 26;
+    const dots = 36 + ring * 18;
+    for (let i = 0; i < dots; i++){
+      const a = orbAngle * (ring % 2 ? -1 : 1) + i * 2 * Math.PI / dots;
+      const wave = Math.sin(a * 3 + orbAngle * 4) * 3;
+      const x = cx + Math.cos(a) * (radius + wave);
+      const y = cy + Math.sin(a) * (radius + wave);
+      const lit = (i / dots) * 100 <= score;
+      ctx.fillStyle = `rgba(${color},${lit ? .95 : .14})`;
+      ctx.beginPath();
+      ctx.arc(x, y, ring === 0 ? 2.4 : 1.7, 0, 2 * Math.PI);
+      ctx.fill();
+    }
+  }
+  ctx.strokeStyle = `rgba(${color},.35)`; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.arc(cx, cy, 52, 0, 2 * Math.PI); ctx.stroke();
+}
+let orbScore = 0;
+function animateOrb(){
+  orbAngle += 0.0035;
+  drawOrb(orbScore);
+  requestAnimationFrame(animateOrb);
+}
+if (window.matchMedia("(prefers-reduced-motion: reduce)").matches){
+  drawOrb(0);
+} else {
+  requestAnimationFrame(animateOrb);
+}
+function renderHero(data, s, a){
+  greeting();
+  orbScore = a.score;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) drawOrb(a.score);
+  const n = s.network;
+  const presence = data.presence || {online: 0, total: 0};
+  const devices = presence.total
+    ? presence.online + "/" + presence.total
+    : (data.scan ? data.scan.devices.length : (n.devices || []).length);
+  const sources = [
+    ["APPAREILS", devices],
+    ["PASSERELLE", n.gateway || "—"],
+    ["DNS", n.dns.ok ? "OK" : "ÉCHEC"],
+    ["INTERNET", n.internet.ok ? "OK" : "—"],
+    ["PARE-FEU", s.firewall.detail],
+    ["PORTS", s.ports.length],
+    ["MACHINES", (data.machines || []).length],
+  ];
+  $("heroSources").innerHTML = sources.map(([label, value]) => `
+    <div class="source"><span class="source-value">${esc(value)}</span>
+    <span class="source-label">${label}</span><i></i></div>`).join("");
+  $("heroAlerts").textContent = a.alerts.length;
+  const critical = a.alerts.filter(al => al.severity === "critical").length;
+  const warning = a.alerts.filter(al => al.severity === "warning").length;
+  const info = a.alerts.filter(al => al.severity === "info").length;
+  $("heroIncidents").textContent = critical + warning;
+  $("sevCritical").textContent = critical;
+  $("sevWarning").textContent = warning;
+  $("sevInfo").textContent = info;
+  $("heroAuto").textContent = (data.scan ? 1 : 0) + (data.weekly ? 1 : 0) + 1;
+  $("heroManual").textContent = a.alerts.length;
+  const disk = s.disks.length
+    ? Math.max(...s.disks.map(d => d.percent)) : null;
+  $("heroDisk").textContent = disk == null ? "—" : disk.toFixed(1);
+  $("heroUptime").textContent = fmtUptime(s.uptime_seconds);
+  drawSpark(data.history || []);
+}
+
+let currentUser = null;
+let setupRequired = false;
+let totpStep = false;
+let authStep = "";
+let enrollFor = "";
+
+function resetAuthStep(){
+  totpStep = false;
+  authStep = "";
+  enrollFor = "";
+  $("authCredentials").style.display = "";
+  $("authTotp").style.display = "none";
+  $("authChange").style.display = "none";
+  $("authEnroll").style.display = "none";
+  $("authLogoutBtn").style.display = "none";
+  $("authTotpCode").value = "";
+  $("authNewPassword").value = "";
+  $("authEnrollCode").value = "";
+}
+
+async function showEnroll(username){
+  if (authStep === "enrollment" && enrollFor === username) return;
+  authStep = "enrollment";
+  enrollFor = username;
+  totpStep = true;
+  $("authTitle").textContent = "Double authentification (2FA)";
+  $("authCredentials").style.display = "none";
+  $("authTotp").style.display = "none";
+  $("authChange").style.display = "none";
+  $("authEnroll").style.display = "";
+  $("authLogoutBtn").style.display = "";
+  $("authRecoveryCodes").style.display = "none";
+  $("authContinueBtn").style.display = "none";
+  const res = await fetch("/api/totp/setup", {
+    method: "POST",
+    headers: {"Content-Type": "application/json", "X-InfraPilot": "1"},
+    body: "{}",
+  });
+  const data = await res.json();
+  if (!res.ok){
+    $("authError").textContent = data.error || "Erreur";
+    return;
+  }
+  $("authEnrollQr").innerHTML = data.qr_svg || "";
+  $("authEnrollSecret").textContent = data.secret || "";
+  $("authEnrollCode").focus();
+}
+
+function showAuthStep(data){
+  if (data.enrollment_required){
+    showEnroll(data.username || "");
+    return true;
+  }
+  if (data.must_change_password){
+    authStep = "must_change_password";
+    totpStep = true;
+    $("authTitle").textContent = "Nouveau mot de passe";
+    $("authCredentials").style.display = "none";
+    $("authTotp").style.display = "none";
+    $("authEnroll").style.display = "none";
+    $("authChange").style.display = "";
+    $("authLogoutBtn").style.display = "";
+    $("authNewPassword").focus();
+    return true;
+  }
+  if (data.totp_required){
+    authStep = "second_factor";
+    totpStep = true;
+    $("authTitle").textContent = "Connexion";
+    $("authCredentials").style.display = "none";
+    $("authChange").style.display = "none";
+    $("authEnroll").style.display = "none";
+    $("authTotp").style.display = "";
+    $("authLogoutBtn").style.display = "";
+    $("authCodeStep").style.display = data.totp_available === false
+      ? "none" : "";
+    $("authPasskeyBtn").style.display = data.passkey_available ? "" : "none";
+    $("authTotpCode").value = "";
+    if (data.totp_available !== false) $("authTotpCode").focus();
+    return true;
+  }
+  return false;
+}
+
+async function load(){
+  const me = await (await fetch("/api/me")).json();
+  setupRequired = me.setup_required;
+  currentUser = me.user;
+  if (setupRequired || !currentUser){
+    $("authOverlay").classList.add("open");
+    $("authBtn").textContent = setupRequired ? "Créer le compte" : "Se connecter";
+    if (me.pending){
+      showAuthStep({
+        enrollment_required: me.pending.state === "enrollment",
+        must_change_password: me.pending.state === "must_change_password",
+        totp_required: me.pending.state === "second_factor",
+        username: me.pending.username,
+        totp_available: me.pending.totp_available,
+        passkey_available: me.pending.passkey_available,
+      });
+    } else if (!totpStep){
+      $("authTitle").textContent = setupRequired
+        ? "Créer le compte administrateur" : "Connexion";
+      resetAuthStep();
+    }
+    return;
+  }
+  $("authOverlay").classList.remove("open");
+  const admin = currentUser.role === "admin";
+  $("who").innerHTML = `<span>${esc(currentUser.username)}</span>
+    <span class="rolebadge ${admin ? "" : "user"}">${admin ? "ADMIN" : "UTILISATEUR"}</span>`;
+  $("checkBtn").style.display = admin ? "" : "none";
+  $("weeklyBtn").style.display = admin ? "" : "none";
+  $("scanBtn").style.display = admin ? "" : "none";
+  $("netTestBtn").style.display = admin ? "" : "none";
+  $("securityBtn").style.display = admin ? "" : "none";
+  $("agentTestBtn").style.display = admin ? "" : "none";
+  $("usersCard").style.display = admin ? "" : "none";
+  $("auditCard").style.display = admin ? "" : "none";
+  $("sessionsCard").style.display = "";
+  $("identifyCard").style.display = admin ? "" : "none";
+  $("totpCard").style.display = "";
+  const res = await fetch("/api/status");
+  if (!res.ok) return;
+  const data = await res.json();
+  const s = data.snapshot, a = data.audit;
+  $("machine").textContent =
+    `${s.hostname} · ${s.os.system} ${s.os.release} · Python ${s.os.python}`;
+  $("score").textContent = a.score;
+  $("scoreLabel").textContent = a.label;
+  $("scoreLabel").className = "label " + (a.score >= 75 ? "ok" : a.score >= 50 ? "warn" : "bad");
+  setBar("scoreBar", a.score);
+  $("scoreBar").style.background = a.score >= 75 ? "var(--green)" :
+                                   a.score >= 50 ? "var(--amber)" : "var(--red)";
+  $("updated").textContent = "Dernier contrôle : " + s.generated_at.replace("T", " ").slice(0, 19);
+  $("cpu").textContent = s.cpu.percent ?? "—";
+  $("cpuUnit").style.display = s.cpu.percent == null ? "none" : "";
+  $("cpuDetail").textContent = s.cpu.count + " cœurs" +
+    (s.cpu.load_1m != null ? " · charge 1 min : " + s.cpu.load_1m : "");
+  setBar("cpuBar", s.cpu.percent);
+  $("ram").textContent = Math.round(s.memory.percent);
+  $("ramDetail").textContent = gb(s.memory.used) + " / " + gb(s.memory.total);
+  setBar("ramBar", s.memory.percent);
+
+  const n = s.network;
+  $("network").innerHTML = `
+    <div class="statusline"><span>IP locale</span><strong>${esc((n.local_ips || [])[0] || "—")}${(n.local_ips || []).length > 1 ? ` <span class="muted">(+${n.local_ips.length - 1} virtuelle(s))</span>` : ""}</strong></div>
+    <div class="statusline"><span>IP publique</span><strong>${esc((n.public_ip || {}).address || "—")}</strong></div>
+    <div class="statusline"><span>Passerelle</span><strong>${esc(n.gateway || "non détectée")}</strong></div>
+    <div class="statusline"><span>Serveurs DNS</span><strong>${esc((n.dns_servers || []).join(", ") || "—")}</strong></div>
+    <div class="statusline"><span>Résolution DNS</span>${pill(n.dns.ok, "OK" + (n.dns.ms ? " · " + n.dns.ms + " ms" : ""), "ÉCHEC")}</div>
+    <div class="statusline"><span>Internet</span>${pill(n.internet.ok, "OK" + (n.internet.ms ? " · " + n.internet.ms + " ms" : ""), "NON CONFIRMÉ")}</div>
+    <div class="statusline"><span>Appareils du réseau</span><strong>${(n.devices || []).length}</strong></div>
+    <div class="statusline"><span>Pare-feu</span><strong>${esc(s.firewall.detail)}</strong></div>
+    ${s.targets.map(t => `<div class="statusline"><span>${esc(t.name)} (${esc(t.host)}:${t.port})</span>
+      ${pill(t.ok, "EN LIGNE", "HORS LIGNE")}</div>`).join("")}`;
+
+  $("alerts").innerHTML = a.alerts.length ? a.alerts.map(al => `
+    <div class="alert ${esc(al.severity)}">
+      <strong>${esc(al.title)}</strong>
+      <p>${esc(al.detail)}</p>
+      <p>→ ${esc(al.recommendation)}</p>
+    </div>`).join("")
+    : `<p class="ok"><strong>Aucune alerte.</strong></p>
+       <p class="muted">${esc(a.recommendations[0] || "")}</p>`;
+
+  $("disks").innerHTML = s.disks.map(d => `
+    <tr><td>${esc(d.mount)}</td><td>${gb(d.used)} / ${gb(d.total)}</td>
+    <td class="${d.percent >= 95 ? "bad" : d.percent >= 85 ? "warn" : "ok"}">
+    <strong>${d.percent.toFixed(1)} %</strong></td></tr>`).join("");
+  const shown = s.ports.slice(0, 14);
+  $("ports").innerHTML = shown.map(p => `
+    <tr><td><strong>${p.port}</strong></td><td>${esc(p.service || "—")}</td>
+    <td>${esc(p.address)}</td>
+    <td>${esc(p.protocol.toUpperCase())}</td></tr>`).join("")
+    || `<tr><td colspan="4" class="muted">Aucun port détecté.</td></tr>`;
+  $("portsNote").textContent = s.ports.length > shown.length
+    ? `+ ${s.ports.length - shown.length}` : "";
+  drawHistory(data.history);
+  renderEvents(data.events || []);
+  renderWeekly(data.weekly);
+  renderScan(data.scan);
+  renderMachines(data.machines || []);
+  renderPresence(data.presence);
+  renderSecurity(data.security);
+  renderHero(data, s, a);
+  loadTotp();
+  loadSessions();
+  if (currentUser.role === "admin"){ loadUsers(); loadAudit(); }
+}
+
+const b64urlToBytes = text => {
+  const padded = text.replace(/-/g, "+").replace(/_/g, "/")
+    + "=".repeat((4 - text.length % 4) % 4);
+  return Uint8Array.from(atob(padded), c => c.charCodeAt(0));
+};
+const bytesToB64url = buffer => btoa(
+  String.fromCharCode(...new Uint8Array(buffer))
+).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+async function passkeyPost(path, body){
+  const res = await fetch(path, {
+    method: "POST",
+    headers: {"Content-Type": "application/json", "X-InfraPilot": "1"},
+    body: JSON.stringify(body || {}),
+  });
+  return [res, await res.json()];
+}
+function credentialJson(cred){
+  const response = {};
+  for (const key of ["clientDataJSON", "attestationObject",
+                     "authenticatorData", "signature", "userHandle"]){
+    if (cred.response[key]) response[key] = bytesToB64url(cred.response[key]);
+  }
+  return {id: cred.id, rawId: bytesToB64url(cred.rawId),
+          type: cred.type, response};
+}
+async function addPasskey(errorId, after){
+  const errorEl = $(errorId || "totpError");
+  if (!window.PublicKeyCredential){
+    errorEl.textContent = "Passkey non supportée par ce navigateur";
+    return;
+  }
+  const password = stepUpPassword();
+  if (currentUser && !password){
+    errorEl.textContent = "Mot de passe actuel requis";
+    return;
+  }
+  const [res, options] = await passkeyPost(
+    "/api/passkey/register/options", password ? {password} : {});
+  if (!res.ok){
+    errorEl.textContent = options.error || "Erreur";
+    return;
+  }
+  options.challenge = b64urlToBytes(options.challenge);
+  options.user.id = b64urlToBytes(options.user.id);
+  options.excludeCredentials = (options.excludeCredentials || []).map(
+    item => ({type: item.type, id: b64urlToBytes(item.id)}));
+  try {
+    const cred = await navigator.credentials.create({publicKey: options});
+    const credential = credentialJson(cred);
+    if (password) credential.password = password;
+    const [done, data] = await passkeyPost(
+      "/api/passkey/register", credential);
+    errorEl.textContent = done.ok ? "" : (data.error || "Erreur");
+    if (done.ok && after) after(data);
+    else if (done.ok) loadTotp();
+  } catch (err) {
+    errorEl.textContent = "Passkey annulée ou refusée";
+  }
+}
+async function loginPasskey(){
+  if (!window.PublicKeyCredential){
+    $("authError").textContent = "Passkey non supportée par ce navigateur";
+    return;
+  }
+  const [res, options] = await passkeyPost("/api/login/passkey/options");
+  if (!res.ok){
+    $("authError").textContent = options.error || "Erreur";
+    return;
+  }
+  options.challenge = b64urlToBytes(options.challenge);
+  options.allowCredentials = (options.allowCredentials || []).map(
+    item => ({type: item.type, id: b64urlToBytes(item.id)}));
+  try {
+    const cred = await navigator.credentials.get({publicKey: options});
+    const [done, data] = await passkeyPost(
+      "/api/login/passkey", credentialJson(cred));
+    if (!done.ok){
+      $("authError").textContent = data.error || "Erreur";
+      return;
+    }
+    $("authError").textContent = "";
+    if (showAuthStep(data)) return;
+    resetAuthStep();
+    load();
+  } catch (err) {
+    $("authError").textContent = "Passkey annulée ou refusée";
+  }
+}
+async function loadTotp(){
+  const res = await fetch("/api/totp");
+  if (!res.ok) return;
+  const data = await res.json();
+  $("totpState").textContent = data.enabled ? "Activée" : "Désactivée";
+  $("totpRecovery").textContent = data.recovery_remaining ?? "—";
+  $("totpSetupBtn").style.display = data.enabled ? "none" : "";
+  $("totpDisableBtn").style.display = data.enabled ? "" : "none";
+  if (data.enabled) $("totpSetup").style.display = "none";
+  const passkeys = data.passkeys || [];
+  $("passkeyCount").textContent = passkeys.length;
+  $("passkeyList").innerHTML = passkeys.map(item => `
+    <div class="statusline"><span>Passkey · ${esc((item.created_at || "").slice(0, 10))}</span>
+    <button data-passkey-delete="${esc(item.credential_id)}">Supprimer</button></div>`).join("");
+  document.querySelectorAll("[data-passkey-delete]").forEach(button => {
+    button.addEventListener("click", async () => {
+      if (!confirm("Supprimer cette passkey ?")) return;
+      const password = stepUpPassword();
+      if (!password){
+        $("totpError").textContent = "Mot de passe actuel requis";
+        return;
+      }
+      const res = await fetch(
+        "/api/passkey/" + encodeURIComponent(button.dataset.passkeyDelete),
+        {method: "DELETE",
+         headers: {"Content-Type": "application/json", "X-InfraPilot": "1"},
+         body: JSON.stringify({password})});
+      const data = await res.json();
+      $("totpError").textContent = res.ok ? "" : (data.error || "Erreur");
+      if (res.ok) loadTotp();
+    });
+  });
+}
+
+const FIX_LABELS = {
+  flush_dns: "Vider le cache DNS",
+  renew_ip: "Renouveler l'adresse IP",
+  restart_adapter: "Redémarrer la carte Wi-Fi"
+};
+
+function renderNetdiag(result){
+  const wifi = result.wifi || {};
+  const problems = (result.problems || []).map(problem => `
+    <div class="alert ${problem.level === "ok" ? "info" : esc(problem.level)}">
+      <strong>${esc(problem.title)}</strong>
+      <p>→ ${esc(problem.solution)}</p>
+      ${problem.fix ? `<button data-fix="${esc(problem.fix)}">${esc(FIX_LABELS[problem.fix] || problem.fix)}</button>` : ""}
+    </div>`).join("");
+  const dbm = wifi.signal_dbm ?? wifi.dbm;
+  const wifiState = wifi.state || (wifi.connected ? "Connecté" : "Déconnecté");
+  $("netBody").innerHTML = `
+    <div class="statusline"><span>Réseau Wi-Fi</span><strong>${esc(wifi.ssid || wifi.adapter || "—")}</strong></div>
+    <div class="statusline"><span>Carte / état</span><strong>${esc((wifi.adapter || "—") + " · " + wifiState)}</strong></div>
+    <div class="statusline"><span>Signal</span><strong>${esc((wifi.signal_percent ?? "—") + " %" + (dbm != null ? " · " + dbm + " dBm" : ""))}</strong></div>
+    <div class="statusline"><span>Canal / radio</span><strong>${esc(wifi.channel ?? "—")} / ${esc(wifi.radio || "—")}</strong></div>
+    <div class="statusline"><span>Débit descendant</span><strong>${esc(result.download_mbps ?? "—")} Mbps</strong></div>
+    <div class="statusline"><span>Débit montant</span><strong>${esc(result.upload_mbps ?? "—")} Mbps</strong></div>
+    <div class="statusline"><span>Ping routeur</span><strong>${esc(result.gateway_ping.avg_ms ?? "—")} ms · perte ${esc(result.gateway_ping.loss_percent)} %</strong></div>
+    <div class="statusline"><span>Ping Internet</span><strong>${esc(result.internet_ping.avg_ms ?? "—")} ms · perte ${esc(result.internet_ping.loss_percent)} %</strong></div>
+    ${problems}
+    <div style="margin-top:10px">
+      <button data-fix="flush_dns">Vider le cache DNS</button>
+      <button data-fix="renew_ip">Renouveler l'adresse IP</button>
+    </div>
+    <p class="muted" id="fixResult"></p>`;
+  document.querySelectorAll("[data-fix]").forEach(button => {
+    button.addEventListener("click", async () => {
+      if (!confirm("Appliquer: " + button.textContent + " ?")) return;
+      button.disabled = true;
+      const res = await fetch("/api/network/fix", {
+        method: "POST",
+        headers: {"Content-Type": "application/json", "X-InfraPilot": "1"},
+        body: JSON.stringify({action: button.dataset.fix})
+      });
+      const data = await res.json();
+      $("fixResult").textContent = data.state === "elevation_required"
+        ? "Confirmation Windows requise (UAC)."
+        : data.ok ? "Solution appliquée."
+        : ("Échec: " + (data.output || data.error || data.state || ""));
+      button.disabled = false;
+    });
+  });
+}
+
+function renderPresence(presence){
+  if (!presence || !presence.total){
+    $("presenceInfo").innerHTML = `<p class="muted">Aucun appareil connu.</p>`;
+    $("presenceTable").innerHTML = "";
+  } else {
+    $("presenceInfo").innerHTML = `<p class="muted">${presence.online} en ligne / ${presence.total} connu(s)</p>`;
+    $("presenceTable").innerHTML = `<table>
+      <thead><tr><th>État</th><th>Appareil</th><th>Type</th><th>IP</th><th>MAC</th>
+      <th>Dernier vu</th><th>Vu depuis</th><th>Internet</th></tr></thead>
+      <tbody>${presence.devices.map(d => `<tr>
+        <td><span class="dot ${d.online ? "on" : "off"}"></span>${pill(d.online, "EN LIGNE", "HORS LIGNE")}</td>
+        <td><strong>${esc(d.hostname || d.vendor || "—")}</strong></td>
+        <td>${esc(d.type || "—")}</td>
+        <td>${esc(d.ip)}</td>
+        <td>${esc(d.mac || "—")}</td>
+        <td>${d.online ? "maintenant" : esc(d.last_seen_label)}</td>
+        <td>${esc(d.first_seen_label)}</td>
+        <td class="muted">non observable</td></tr>`).join("")}</tbody></table>`;
+  }
+  const self = presence ? presence.self_connections : null;
+  if (!self){
+    $("selfConnections").innerHTML = "";
+    return;
+  }
+  $("selfConnections").innerHTML = `
+    <div class="statusline"><span>Cette machine · connexions Internet actives</span>
+    <strong>${self.count}</strong></div>
+    ${self.destinations.map(c => `<div class="statusline">
+      <span>${esc(c.hostname || c.ip)}</span>
+      <span class="muted">${esc(c.ip)}:${c.port}${c.service ? " " + esc(c.service) : ""}</span>
+      </div>`).join("")}`;
+}
+
+
+function renderSecurity(security){
+  if (!security){
+    $("securityInfo").innerHTML = `<p class="muted">Indicateurs, pas un antivirus.</p>`;
+    $("securityFindings").innerHTML = "";
+    return;
+  }
+  $("securityInfo").innerHTML = `<div class="statusline"><span>Score indicateurs</span>
+    <strong>${esc(security.score)}/100</strong></div>
+    <div class="statusline"><span>Critiques / avertissements</span>
+    <strong>${esc(security.critical)} / ${esc(security.warning)}</strong></div>
+    <div class="statusline"><span>Analyse</span>
+    <strong>${esc(String(security.checked_at || "").replace("T", " ").slice(0, 16))}</strong></div>`;
+  $("securityFindings").innerHTML = security.findings.length
+    ? security.findings.map(f => `<div class="alert ${esc(f.level)}">
+        <strong>${esc(f.title)}</strong><p>${esc(f.detail)}</p></div>`).join("")
+    : `<p class="ok"><strong>Aucun indicateur détecté.</strong></p>`;
+}
+
+$("securityBtn").addEventListener("click", async () => {
+  const btn = $("securityBtn");
+  btn.disabled = true;
+  const res = await fetch("/api/security", {method: "POST", headers: {"X-InfraPilot": "1"}});
+  if (res.ok) renderSecurity(await res.json());
+  btn.disabled = false;
+});
+
+function renderMachines(machines){
+  if (!machines.length){
+    $("machines").innerHTML = `<p class="muted">Aucun agent connecté.</p>`;
+    return;
+  }
+  const now = Date.now();
+  $("machines").innerHTML = `<table>
+    <thead><tr><th>Machine</th><th>Système</th><th>IP</th><th>Score</th>
+    <th>CPU</th><th>RAM</th><th>Alertes</th><th>État</th></tr></thead>
+    <tbody>${machines.map(m => {
+      const online = now - new Date(m.last_seen).getTime() < 180000;
+      return `<tr>
+      <td><strong>${esc(m.hostname)}</strong></td>
+      <td>${esc((m.os.system || "") + " " + (m.os.release || ""))}</td>
+      <td>${esc((m.local_ips || []).join(", ") || "—")}</td>
+      <td><strong>${esc(m.score ?? "—")}/100</strong></td>
+      <td>${esc(m.cpu_percent ?? "—")} %</td>
+      <td>${esc(m.memory_percent ?? "—")} %</td>
+      <td>${esc(m.alerts)}</td>
+      <td>${pill(online, "EN LIGNE", "HORS LIGNE")}</td></tr>`;
+    }).join("")}</tbody></table>`;
+}
+
+function renderScan(scan){
+  if (!scan){
+    $("scanInfo").innerHTML = `<p class="muted">Aucun scan effectué.</p>`;
+    $("scanTable").innerHTML = "";
+    return;
+  }
+  $("scanInfo").innerHTML = `<p class="muted">Réseau ${esc(scan.network || "—")}
+    · ${scan.devices.length} appareil(s)
+    · ${esc(scan.scanned_at.replace("T", " ").slice(0, 16))}</p>`;
+  $("scanTable").innerHTML = `<table>
+    <thead><tr><th>IP</th><th>Type</th><th>MAC</th><th>Nom</th><th>Constructeur</th><th>Ports ouverts</th></tr></thead>
+    <tbody>${scan.devices.map(d => `<tr>
+      <td><strong>${esc(d.ip)}</strong>${d.self ? " (cette machine)" : ""}
+        ${currentUser && currentUser.role === "admin" ? `<button data-identify="${esc(d.ip)}">Identifier</button>` : ""}</td>
+      <td>${esc(d.type || "—")}</td>
+      <td>${esc(d.mac || "—")}</td>
+      <td>${esc(d.hostname || "—")}</td>
+      <td>${esc(d.vendor || "—")}</td>
+      <td>${d.ports.length
+        ? d.ports.map(p => p.port + (p.service ? " " + esc(p.service) : "")).join(", ")
+        : "—"}</td></tr>`).join("")}</tbody></table>`;
+}
+
+async function loadUsers(){
+  const data = await (await fetch("/api/users")).json();
+  $("policyState").textContent = data.policy_2fa ? "Activée" : "Désactivée";
+  $("policyBtn").textContent = data.policy_2fa
+    ? "Désactiver la 2FA obligatoire" : "Activer la 2FA obligatoire";
+  $("policyBtn").dataset.policy = data.policy_2fa ? "off" : "on";
+  $("usersTable").innerHTML = `<table>
+    <thead><tr><th>Utilisateur</th><th>Rôle</th><th>2FA</th><th>Passkeys</th>
+    <th>État</th><th>Dernier login</th><th>Créé le</th><th></th></tr></thead>
+    <tbody>${data.users.map(u => `<tr>
+      <td><strong>${esc(u.username)}</strong></td>
+      <td><span class="rolebadge ${u.role === "admin" ? "" : "user"}">
+        ${u.role === "admin" ? "ADMIN" : "UTILISATEUR"}</span></td>
+      <td>${pill(u.totp_enabled, "2FA ON", "2FA OFF")}</td>
+      <td>${esc(u.passkey_count ?? 0)}</td>
+      <td>${u.disabled ? pill(false, "", "DÉSACTIVÉ")
+        : u.must_change_password ? pill(false, "", "MOT DE PASSE TEMPORAIRE")
+        : pill(true, "ACTIF", "")}</td>
+      <td>${esc((u.last_login_at || "—").replace("T", " ").slice(0, 16))}</td>
+      <td>${esc(u.created_at.slice(0, 10))}</td>
+      <td>${u.username === currentUser.username
+        ? `<button data-reset-2fa="${esc(u.username)}">Réinitialiser 2FA</button>`
+        : `<button data-reset-user="${esc(u.username)}">Réinitialiser</button>
+           <button data-reset-2fa="${esc(u.username)}">Réinitialiser 2FA</button>
+           <button data-disable-user="${esc(u.username)}" data-disabled="${u.disabled ? "0" : "1"}">${u.disabled ? "Activer" : "Désactiver"}</button>
+           <button data-revoke-user="${esc(u.username)}">Révoquer sessions</button>
+           <button data-delete-user="${esc(u.username)}">Supprimer</button>`}</td>
+      </tr>`).join("")}</tbody></table>`;
+  const post = async (path, body) => {
+    const res = await fetch(path, {
+      method: "POST",
+      headers: {"Content-Type": "application/json", "X-InfraPilot": "1"},
+      body: JSON.stringify(body),
+    });
+    const data = await res.json();
+    $("usersError").textContent = res.ok ? "" : (data.error || "");
+    return res.ok;
+  };
+  document.querySelectorAll("[data-reset-user]").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      const password = prompt(
+        "Mot de passe temporaire pour " + btn.dataset.resetUser);
+      if (!password) return;
+      if (await post("/api/users/reset",
+          {username: btn.dataset.resetUser, password}))
+        $("usersResult").textContent =
+          "Mot de passe temporaire : " + btn.dataset.resetUser;
+      loadUsers();
+    });
+  });
+  document.querySelectorAll("[data-reset-2fa]").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      if (!confirm("Réinitialiser 2FA : " + btn.dataset.reset2fa + " ?")) return;
+      if (await post("/api/users/reset-2fa",
+          {username: btn.dataset.reset2fa}))
+        $("usersResult").textContent = "2FA réinitialisée : " + btn.dataset.reset2fa;
+      loadUsers();
+    });
+  });
+  document.querySelectorAll("[data-disable-user]").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      await post("/api/users/disable", {
+        username: btn.dataset.disableUser,
+        disabled: btn.dataset.disabled === "1",
+      });
+      loadUsers();
+    });
+  });
+  document.querySelectorAll("[data-revoke-user]").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      await post("/api/sessions/revoke-all",
+        {username: btn.dataset.revokeUser});
+      loadSessions();
+    });
+  });
+  document.querySelectorAll("[data-delete-user]").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      if (!confirm("Supprimer : " + btn.dataset.deleteUser + " ?")) return;
+      const res = await fetch(
+        "/api/users/" + encodeURIComponent(btn.dataset.deleteUser),
+        {method: "DELETE", headers: {"X-InfraPilot": "1"}});
+      const data = await res.json();
+      $("usersError").textContent = res.ok ? "" : (data.error || "");
+      loadUsers();
+    });
+  });
+}
+
+async function loadSessions(){
+  const res = await fetch("/api/sessions");
+  if (!res.ok) return;
+  const data = await res.json();
+  $("sessionsTable").innerHTML = `<table>
+    <thead><tr><th>Utilisateur</th><th>Créée le</th><th>Dernier vu</th>
+    <th>IP</th><th>Navigateur</th><th>État</th><th></th></tr></thead>
+    <tbody>${data.sessions.map(item => `<tr>
+      <td><strong>${esc(item.username)}</strong>${item.current ? " (cette session)" : ""}</td>
+      <td>${esc((item.created_at || "—").replace("T", " ").slice(0, 16))}</td>
+      <td>${esc((item.last_seen_at || "—").replace("T", " ").slice(0, 16))}</td>
+      <td>${esc(item.ip || "—")}</td>
+      <td>${esc((item.user_agent || "—").slice(0, 60))}</td>
+      <td>${item.pending ? pill(false, "", "EN COURS") : pill(true, "ACTIVE", "")}</td>
+      <td>${item.current ? ""
+        : `<button data-revoke-session="${esc(item.id)}">Révoquer</button>`}</td>
+      </tr>`).join("")}</tbody></table>`;
+  document.querySelectorAll("[data-revoke-session]").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      const res = await fetch("/api/sessions/revoke", {
+        method: "POST",
+        headers: {"Content-Type": "application/json", "X-InfraPilot": "1"},
+        body: JSON.stringify({id: btn.dataset.revokeSession}),
+      });
+      const data = await res.json();
+      $("sessionsError").textContent = res.ok ? "" : (data.error || "");
+      loadSessions();
+    });
+  });
+}
+
+async function loadAudit(){
+  const res = await fetch("/api/audit");
+  if (!res.ok) return;
+  const data = await res.json();
+  $("auditTable").innerHTML = `<table>
+    <thead><tr><th>Date</th><th>Acteur</th><th>Action</th><th>Cible</th>
+    <th>Détail</th><th>IP</th></tr></thead>
+    <tbody>${data.audit.map(item => `<tr>
+      <td>${esc(item.created_at.replace("T", " ").slice(0, 16))}</td>
+      <td>${esc(item.actor)}</td><td>${esc(item.action)}</td>
+      <td>${esc(item.target || "—")}</td><td>${esc(item.detail || "—")}</td>
+      <td>${esc(item.ip || "—")}</td></tr>`).join("")}</tbody></table>`;
+}
+
+function renderEvents(events){
+  $("events").innerHTML = events.length ? events.slice(0, 8).map(e => `
+    <div class="statusline"><span>${esc(e.detail)}</span>
+    <span class="muted">${esc(e.created_at.replace("T", " ").slice(0, 16))}</span></div>`).join("")
+    : `<p class="muted">Aucun changement détecté.</p>`;
+}
+
+function renderWeekly(weekly){
+  if (!weekly) return;
+  const u = weekly.os_updates || {};
+  const d = weekly.defender || {};
+  const next = new Date(new Date(weekly.checked_at).getTime() + 7 * 86400000);
+  const updates = u.count == null ? "non déterminé"
+    : u.count + (u.security_count ? ` (dont ${u.security_count} sécurité)` : "");
+  $("weekly").innerHTML = `
+    <div class="statusline"><span>Dernier audit</span><strong>${esc(weekly.checked_at.replace("T", " ").slice(0, 16))}</strong></div>
+    <div class="statusline"><span>Prochain audit</span><strong>${next.toISOString().slice(0, 10)}</strong></div>
+    <div class="statusline"><span>Mises à jour système</span><strong>${esc(updates)}</strong></div>
+    <div class="statusline"><span>Redémarrage en attente</span>${pill(!weekly.reboot_pending, "NON", "OUI")}</div>
+    ${d.signature_age_days != null ? `<div class="statusline"><span>Signatures Defender</span><strong>il y a ${esc(d.signature_age_days)} j</strong></div>` : ""}
+    ${d.real_time_protection != null ? `<div class="statusline"><span>Protection temps réel</span>${pill(d.real_time_protection, "ACTIVE", "DÉSACTIVÉE")}</div>` : ""}`;
+}
+
+function drawHistory(history){
+  const canvas = $("history"), ctx = canvas.getContext("2d");
+  const W = canvas.width, H = canvas.height, pad = 24;
+  ctx.clearRect(0, 0, W, H);
+  ctx.strokeStyle = "rgba(255,255,255,.12)"; ctx.lineWidth = 1;
+  [0, 50, 100].forEach(v => {
+    const y = H - pad - (v / 100) * (H - 2 * pad);
+    ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(W - pad, y); ctx.stroke();
+    ctx.fillStyle = "#93a9c4"; ctx.font = "24px system-ui";
+    ctx.fillText(v, 0, y + 6);
+  });
+  if (!history.length) return;
+  const series = [["score", "#2dd4ee"], ["cpu_percent", "#34d399"], ["memory_percent", "#fbbf24"]];
+  series.forEach(([key, color]) => {
+    ctx.strokeStyle = color; ctx.lineWidth = 3; ctx.beginPath();
+    let started = false;
+    history.forEach((point, i) => {
+      if (point[key] == null) return;
+      const x = history.length === 1 ? W / 2
+        : pad + i * (W - 2 * pad) / (history.length - 1);
+      const y = H - pad - (Math.min(point[key], 100) / 100) * (H - 2 * pad);
+      started ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+      started = true;
+    });
+    ctx.stroke();
+    ctx.fillStyle = color;
+    history.forEach((point, i) => {
+      if (point[key] == null) return;
+      const x = history.length === 1 ? W / 2
+        : pad + i * (W - 2 * pad) / (history.length - 1);
+      const y = H - pad - (Math.min(point[key], 100) / 100) * (H - 2 * pad);
+      ctx.beginPath(); ctx.arc(x, y, 5, 0, 2 * Math.PI); ctx.fill();
+    });
+  });
+}
+
+$("authBtn").addEventListener("click", async () => {
+  const res = await fetch(setupRequired ? "/api/setup" : "/api/login", {
+    method: "POST",
+    headers: {"Content-Type": "application/json", "X-InfraPilot": "1"},
+    body: JSON.stringify({
+      username: $("authUsername").value.trim(),
+      password: $("authPassword").value,
+    }),
+  });
+  const data = await res.json();
+  if (!res.ok){
+    $("authError").textContent = data.error || "Erreur";
+    return;
+  }
+  $("authError").textContent = "";
+  $("authPassword").value = "";
+  if (showAuthStep(data)) return;
+  resetAuthStep();
+  load();
+});
+$("authPassword").addEventListener("keydown", e => {
+  if (e.key === "Enter") $("authBtn").click();
+});
+$("authTotpBtn").addEventListener("click", async () => {
+  const res = await fetch("/api/login/totp", {
+    method: "POST",
+    headers: {"Content-Type": "application/json", "X-InfraPilot": "1"},
+    body: JSON.stringify({code: $("authTotpCode").value.trim()}),
+  });
+  const data = await res.json();
+  if (!res.ok){
+    $("authError").textContent = data.error || "Erreur";
+    return;
+  }
+  $("authError").textContent = "";
+  if (showAuthStep(data)) return;
+  resetAuthStep();
+  load();
+});
+$("authTotpCode").addEventListener("keydown", e => {
+  if (e.key === "Enter") $("authTotpBtn").click();
+});
+$("authChangeBtn").addEventListener("click", async () => {
+  const res = await fetch("/api/change-password", {
+    method: "POST",
+    headers: {"Content-Type": "application/json", "X-InfraPilot": "1"},
+    body: JSON.stringify({new_password: $("authNewPassword").value}),
+  });
+  const data = await res.json();
+  if (!res.ok){
+    $("authError").textContent = data.error || "Erreur";
+    return;
+  }
+  $("authError").textContent = "";
+  $("authNewPassword").value = "";
+  if (showAuthStep(data)) return;
+  resetAuthStep();
+  load();
+});
+$("authNewPassword").addEventListener("keydown", e => {
+  if (e.key === "Enter") $("authChangeBtn").click();
+});
+$("authEnrollBtn").addEventListener("click", async () => {
+  const res = await fetch("/api/totp/enable", {
+    method: "POST",
+    headers: {"Content-Type": "application/json", "X-InfraPilot": "1"},
+    body: JSON.stringify({code: $("authEnrollCode").value.trim()}),
+  });
+  const data = await res.json();
+  if (!res.ok){
+    $("authError").textContent = data.error || "Erreur";
+    return;
+  }
+  $("authError").textContent = "";
+  $("authEnrollCode").value = "";
+  $("authRecoveryCodes").textContent =
+    (data.recovery_codes || []).join("\n");
+  $("authRecoveryCodes").style.display = "";
+  $("authContinueBtn").style.display = "";
+});
+$("authEnrollCode").addEventListener("keydown", e => {
+  if (e.key === "Enter") $("authEnrollBtn").click();
+});
+$("authEnrollPasskeyBtn").addEventListener("click", () =>
+  addPasskey("authError", () => { resetAuthStep(); load(); }));
+$("authContinueBtn").addEventListener("click", () => {
+  resetAuthStep();
+  load();
+});
+$("authLogoutBtn").addEventListener("click", async () => {
+  await fetch("/api/logout", {method: "POST", headers: {"X-InfraPilot": "1"}});
+  resetAuthStep();
+  load();
+});
+$("policyBtn").addEventListener("click", async () => {
+  const enabled = $("policyBtn").dataset.policy === "on";
+  if (!confirm(enabled ? "Activer la 2FA obligatoire ?"
+                        : "Désactiver la 2FA obligatoire ?")) return;
+  const res = await fetch("/api/policy/2fa", {
+    method: "POST",
+    headers: {"Content-Type": "application/json", "X-InfraPilot": "1"},
+    body: JSON.stringify({enabled}),
+  });
+  const data = await res.json();
+  $("usersError").textContent = res.ok ? "" : (data.error || "");
+  if (res.ok) load();
+});
+$("revokeOthersBtn").addEventListener("click", async () => {
+  const res = await fetch("/api/sessions/revoke-all", {
+    method: "POST",
+    headers: {"Content-Type": "application/json", "X-InfraPilot": "1"},
+    body: "{}",
+  });
+  const data = await res.json();
+  $("sessionsError").textContent = res.ok ? "" : (data.error || "");
+  loadSessions();
+});
+$("logoutBtn").addEventListener("click", async () => {
+  await fetch("/api/logout", {method: "POST", headers: {"X-InfraPilot": "1"}});
+  resetAuthStep();
+  load();
+});
+$("passkeyAddBtn").addEventListener("click", () => addPasskey());
+$("authPasskeyBtn").addEventListener("click", loginPasskey);
+let totpStepUpPassword = "";
+$("totpSetupBtn").addEventListener("click", async () => {
+  totpStepUpPassword = stepUpPassword();
+  if (!totpStepUpPassword){
+    $("totpError").textContent = "Mot de passe actuel requis";
+    return;
+  }
+  const res = await fetch("/api/totp/setup", {
+    method: "POST",
+    headers: {"Content-Type": "application/json", "X-InfraPilot": "1"},
+    body: JSON.stringify({password: totpStepUpPassword}),
+  });
+  const data = await res.json();
+  $("totpError").textContent = res.ok ? "" : (data.error || "Erreur");
+  if (!res.ok) return;
+  $("totpQr").innerHTML = data.qr_svg || "";
+  $("totpSecret").textContent = data.secret || "";
+  $("totpUri").textContent = data.otpauth_uri || "";
+  $("totpRecoveryCodes").style.display = "none";
+  $("totpSetup").style.display = "";
+  $("totpEnableCode").focus();
+});
+$("totpEnableBtn").addEventListener("click", async () => {
+  if (!totpStepUpPassword) totpStepUpPassword = stepUpPassword();
+  if (!totpStepUpPassword){
+    $("totpError").textContent = "Mot de passe actuel requis";
+    return;
+  }
+  const res = await fetch("/api/totp/enable", {
+    method: "POST",
+    headers: {"Content-Type": "application/json", "X-InfraPilot": "1"},
+    body: JSON.stringify({code: $("totpEnableCode").value.trim(),
+                          password: totpStepUpPassword}),
+  });
+  totpStepUpPassword = "";
+  const data = await res.json();
+  $("totpError").textContent = res.ok ? "" : (data.error || "Erreur");
+  if (!res.ok) return;
+  $("totpEnableCode").value = "";
+  $("totpSetup").style.display = "none";
+  $("totpRecoveryCodes").textContent =
+    (data.recovery_codes || []).join("\n");
+  $("totpRecoveryCodes").style.display = "";
+  loadTotp();
+});
+$("totpDisableBtn").addEventListener("click", () => {
+  $("totpDisable").style.display =
+    $("totpDisable").style.display === "none" ? "" : "none";
+});
+$("totpDisableConfirmBtn").addEventListener("click", async () => {
+  const res = await fetch("/api/totp/disable", {
+    method: "POST",
+    headers: {"Content-Type": "application/json", "X-InfraPilot": "1"},
+    body: JSON.stringify({
+      password: $("totpDisablePassword").value,
+      code: $("totpDisableCode").value.trim(),
+    }),
+  });
+  const data = await res.json();
+  $("totpError").textContent = res.ok ? "" : (data.error || "Erreur");
+  if (!res.ok) return;
+  $("totpDisablePassword").value = "";
+  $("totpDisableCode").value = "";
+  $("totpDisable").style.display = "none";
+  $("totpRecoveryCodes").style.display = "none";
+  loadTotp();
+});
+async function parcAction(btnId, path, label){
+  const btn = $(btnId);
+  btn.disabled = true;
+  const res = await fetch(path, {method: "POST", headers: {"X-InfraPilot": "1"}});
+  const data = await res.json();
+  $("parcResult").textContent = res.ok ? label(data) : (data.error || "Erreur");
+  btn.disabled = false;
+  if (res.ok) load();
+}
+$("agentTestBtn").addEventListener("click", () =>
+  parcAction("agentTestBtn", "/api/agent/test",
+    d => "Agent OK · " + (d.hostname || "—") + " · " + (d.score ?? "—") + "/100"));
+$("scanBtn").addEventListener("click", async () => {
+  $("scanBtn").disabled = true;
+  $("scanBtn").textContent = "Scan en cours…";
+  await fetch("/api/scan", {method: "POST", headers: {"X-InfraPilot": "1"}});
+  await load();
+  $("scanBtn").disabled = false;
+  $("scanBtn").textContent = "Lancer le scan complet";
+});
+$("netTestBtn").addEventListener("click", async () => {
+  $("netTestBtn").disabled = true;
+  $("netTestBtn").textContent = "Test en cours…";
+  const res = await fetch("/api/network/test", {method: "POST", headers: {"X-InfraPilot": "1"}});
+  const data = await res.json();
+  renderNetdiag(data);
+  $("netTestBtn").disabled = false;
+  $("netTestBtn").textContent = "Tester le débit et diagnostiquer";
+});
+
+$("identifyBtn").addEventListener("click", async () => {
+  $("identifyBtn").disabled = true;
+  $("identifyBtn").textContent = "Identification…";
+  const res = await fetch("/api/identify", {
+    method: "POST",
+    headers: {"Content-Type": "application/json", "X-InfraPilot": "1"},
+    body: JSON.stringify({
+      ip: $("identifyIp").value.trim(),
+      confirm_credentials: $("identifyConfirm").checked,
+      username: $("identifyUser").value.trim(),
+      password: $("identifyPassword").value,
+    }),
+  });
+  const d = await res.json();
+  $("identifyPassword").value = "";
+  $("identifyBtn").disabled = false;
+  $("identifyBtn").textContent = "Identifier";
+  if (!res.ok){
+    $("identifyResult").innerHTML = `<p class="error">${esc(d.error || "Erreur")}</p>`;
+    return;
+  }
+  const line = (label, value) => value
+    ? `<div class="statusline"><span>${label}</span><strong>${esc(value)}</strong></div>` : "";
+  $("identifyResult").innerHTML =
+    line("Adresse IP", d.ip)
+    + line("État", d.reachable_detail)
+    + line("Nom de la machine", d.hostname || "non détecté")
+    + line("Utilisateur connecté", d.logged_user || "non détecté")
+    + line("Détail utilisateur", d.logged_user_detail)
+    + line("MAC", d.mac || "—")
+    + line("Constructeur", d.vendor || "—")
+    + line("Système probable", d.os_guess)
+    + line("Ports ouverts", d.ports.length
+        ? d.ports.map(p => p.port + (p.service ? " " + p.service : "")).join(", ") : "aucun détecté")
+    + line("Bannière SSH", d.ssh_banner)
+    + line("Service web", d.http && d.http.title
+        ? d.http.title + (d.http.server ? " (" + d.http.server + ")" : "") : "");
+});
+$("addUserBtn").addEventListener("click", async () => {
+  const res = await fetch("/api/users", {
+    method: "POST",
+    headers: {"Content-Type": "application/json", "X-InfraPilot": "1"},
+    body: JSON.stringify({
+      username: $("newUsername").value.trim(),
+      password: $("newPassword").value,
+      role: $("newRole").value,
+    }),
+  });
+  const data = await res.json();
+  $("usersError").textContent = res.ok ? "" : (data.error || "Erreur");
+  if (res.ok){
+    $("newUsername").value = "";
+    $("newPassword").value = "";
+    loadUsers();
+  }
+});
+$("checkBtn").addEventListener("click", async () => {
+  $("checkBtn").disabled = true;
+  $("checkBtn").textContent = "Contrôle en cours…";
+  await fetch("/api/check", {method: "POST", headers: {"X-InfraPilot": "1"}});
+  await load();
+  $("checkBtn").disabled = false;
+  $("checkBtn").textContent = "Lancer un contrôle";
+});
+$("weeklyBtn").addEventListener("click", async () => {
+  $("weeklyBtn").disabled = true;
+  $("weeklyBtn").textContent = "Audit en cours…";
+  await fetch("/api/weekly", {method: "POST", headers: {"X-InfraPilot": "1"}});
+  await load();
+  $("weeklyBtn").disabled = false;
+  $("weeklyBtn").textContent = "Lancer maintenant";
+});
+load();
+setInterval(load, 15000);
+</script>
+</body>
+</html>

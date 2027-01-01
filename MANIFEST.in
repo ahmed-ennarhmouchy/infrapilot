@@ -1,0 +1,2 @@
+include *.bat *.sh config.example.json CHANGELOG.md SECURITY.md CONTRIBUTING.md LICENSE README.md
+recursive-include src/infrapilot *.html

@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=77,<83"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "infrapilot"
+version = "2.9.0"
+readme = "README.md"
+description = "Supervision, audit et diagnostic d'infrastructure locale pour Windows et Linux"
+authors = [{name = "En-narhmouchy Ahmed"}]
+license = "MIT"
+keywords = ["supervision", "audit", "reseau", "infrastructure", "securite"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Topic :: System :: Monitoring",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.12",
+    "Development Status :: 4 - Beta",
+]
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+full = ["psutil>=5.9,<8"]
+
+[project.urls]
+Homepage = "https://github.com/um7186447-hub/infrapilot"
+Repository = "https://github.com/um7186447-hub/infrapilot"
+
+[project.scripts]
+infrapilot = "infrapilot.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+infrapilot = ["dashboard.html"]
