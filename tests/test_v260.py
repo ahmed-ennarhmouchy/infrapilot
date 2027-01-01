@@ -307,7 +307,8 @@ class EndpointTests(unittest.TestCase):
                     with opener.open(request, timeout=10) as response:
                         return response.status, json.loads(response.read())
                 except urllib.error.HTTPError as exc:
-                    return exc.code, json.loads(exc.read() or b"{}")
+                    with exc:
+                        return exc.code, json.loads(exc.read() or b"{}")
 
             try:
                 status, _ = call("/api/passkey/register/options")
@@ -364,7 +365,8 @@ class EndpointTests(unittest.TestCase):
                         status = response.status
                         data = json.loads(response.read())
                 except urllib.error.HTTPError as exc:
-                    status, data = exc.code, json.loads(exc.read() or b"{}")
+                    with exc:
+                        status, data = exc.code, json.loads(exc.read() or b"{}")
                 self.assertEqual(status, 200)
                 status, data = call("/api/totp", method="GET")
                 self.assertEqual(data["passkeys"], [])

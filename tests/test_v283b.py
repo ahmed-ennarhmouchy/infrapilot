@@ -15,6 +15,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from infrapilot import auth
+from infrapilot import server as server_module
 from infrapilot.server import Handler, InfraPilotServer
 from infrapilot.storage import Storage
 
@@ -172,8 +173,9 @@ class Live283bTests(unittest.TestCase):
                 return resp.status, dict(resp.headers), json.loads(
                     resp.read() or b"{}")
         except urllib.error.HTTPError as exc:
-            return exc.code, dict(exc.headers), json.loads(
-                exc.read() or b"{}")
+            with exc:
+                return exc.code, dict(exc.headers), json.loads(
+                    exc.read() or b"{}")
 
     def setup_admin(self):
         status, headers, _ = self.req(
@@ -268,14 +270,19 @@ class Live283bTests(unittest.TestCase):
         cookie = self.setup_admin()
         self.server.run_check = lambda force_save=False: ({}, {})
         self.server.run_weekly = lambda: {"ok": True}
-        self.assertEqual(self.req("/api/check", "POST", {}, cookie)[0],
-                         200)
-        self.assertEqual(self.req("/api/check", "POST", {}, cookie)[0],
-                         429)
-        self.assertEqual(self.req("/api/weekly", "POST", {}, cookie)[0],
-                         200)
-        self.assertEqual(self.req("/api/weekly", "POST", {}, cookie)[0],
-                         429)
+        real_monotonic = server_module.time.monotonic
+        server_module.time.monotonic = lambda: 10.0
+        try:
+            self.assertEqual(
+                self.req("/api/check", "POST", {}, cookie)[0], 200)
+            self.assertEqual(
+                self.req("/api/check", "POST", {}, cookie)[0], 429)
+            self.assertEqual(
+                self.req("/api/weekly", "POST", {}, cookie)[0], 200)
+            self.assertEqual(
+                self.req("/api/weekly", "POST", {}, cookie)[0], 429)
+        finally:
+            server_module.time.monotonic = real_monotonic
 
     def test_admin_reset_rate_limited(self):
         cookie = self.setup_admin()

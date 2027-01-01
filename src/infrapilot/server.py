@@ -107,8 +107,8 @@ class InfraPilotServer(ThreadingHTTPServer):
         self.passkey_attempts: dict[str, list[float]] = {}
         self._ip_counts: dict[str, int] = {}
         self._ip_lock = threading.Lock()
-        self._last_check_manual = 0.0
-        self._last_weekly_manual = 0.0
+        self._last_check_manual: float | None = None
+        self._last_weekly_manual: float | None = None
         self._cooldown_lock = threading.Lock()
 
     def process_request(self, request, client_address):
@@ -1685,7 +1685,8 @@ class Handler(BaseHTTPRequestHandler):
                 return
             with self.server._cooldown_lock:
                 now = time.monotonic()
-                cooling = now - self.server._last_check_manual < 5
+                last = self.server._last_check_manual
+                cooling = last is not None and now - last < 5
                 if not cooling:
                     self.server._last_check_manual = now
             if cooling:
@@ -1698,7 +1699,8 @@ class Handler(BaseHTTPRequestHandler):
                 return
             with self.server._cooldown_lock:
                 now = time.monotonic()
-                cooling = now - self.server._last_weekly_manual < 60
+                last = self.server._last_weekly_manual
+                cooling = last is not None and now - last < 60
                 if not cooling:
                     self.server._last_weekly_manual = now
             if cooling:

@@ -664,7 +664,8 @@ class SecurityRound2Tests(unittest.TestCase):
                     with urllib.request.urlopen(request, timeout=10) as resp:
                         return resp.status, dict(resp.headers), resp.read().decode()
                 except urllib.error.HTTPError as exc:
-                    return exc.code, dict(exc.headers), exc.read().decode()
+                    with exc:
+                        return exc.code, dict(exc.headers), exc.read().decode()
 
             try:
                 status, headers, body = req("/")

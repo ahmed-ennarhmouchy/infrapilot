@@ -41,7 +41,8 @@ def call(origin, path, body=None, cookie="", ua="InfraPilot-Test/2.9",
                     json.loads(response.read() or b"{}"),
                     response.headers.get("Set-Cookie", ""))
     except urllib.error.HTTPError as exc:
-        raw = exc.read() or b"{}"
+        with exc:
+            raw = exc.read() or b"{}"
         try:
             payload = json.loads(raw)
         except ValueError:

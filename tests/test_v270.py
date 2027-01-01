@@ -39,7 +39,8 @@ class Client:
             with self.opener.open(request, timeout=10) as response:
                 return response.status, json.loads(response.read() or b"{}")
         except urllib.error.HTTPError as exc:
-            raw = exc.read() or b"{}"
+            with exc:
+                raw = exc.read() or b"{}"
             try:
                 return exc.code, json.loads(raw)
             except ValueError:

@@ -169,7 +169,8 @@ class LiveV250Tests(unittest.TestCase):
                     with urllib.request.urlopen(request, timeout=15) as resp:
                         return resp.status, dict(resp.headers), json.loads(resp.read() or b"{}")
                 except urllib.error.HTTPError as exc:
-                    return exc.code, dict(exc.headers), json.loads(exc.read() or b"{}")
+                    with exc:
+                        return exc.code, dict(exc.headers), json.loads(exc.read() or b"{}")
 
             try:
                 status, headers, _ = req("/api/setup", "POST",

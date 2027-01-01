@@ -69,8 +69,9 @@ class LiveV281Tests(unittest.TestCase):
                 return resp.status, dict(resp.headers), json.loads(
                     resp.read() or b"{}")
         except urllib.error.HTTPError as exc:
-            return exc.code, dict(exc.headers), json.loads(
-                exc.read() or b"{}")
+            with exc:
+                return exc.code, dict(exc.headers), json.loads(
+                    exc.read() or b"{}")
 
     def test_csrf_required_on_setup_and_login(self):
         status, _, _ = self.req("/api/setup", "POST",

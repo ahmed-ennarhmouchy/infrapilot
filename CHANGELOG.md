@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.9.2
+
+- Correctif CI Ubuntu : les délais de refroidissement manuel (check/
+  weekly) ne démarrent plus à zéro sur l'horloge monotone, qui peut
+  valoir moins de 60 s sur une machine fraîchement démarrée et bloquait
+  le premier appel weekly en 429.
+- Fermeture des réponses HTTP d'erreur dans les tests (ResourceWarning).
+
 ## 2.9.1
 
 - Correctifs CI Windows : fermeture de la base si le contrôle des secrets
